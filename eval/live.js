@@ -33,6 +33,8 @@ const run = async ([line, want]) => {
     return { result, ms: Date.now() - t, confidence: +confidence.toFixed(2), heard: text, got: String(got), doubts: c.doubts.join('; '), model: plan.model };
   } catch (err) { return { result: 'FAILED', line, error: err.message }; }
 };
+const only = Number(process.argv[2] ?? CASES.length); // free models allow few calls a day
+CASES.length = Math.min(CASES.length, only);
 const results = [], queue = [...CASES];
 await Promise.all([1, 2, 3].map(async () => { while (queue.length) results.push(await run(queue.shift())); }));
 for (const r of results) console.log(JSON.stringify(r));

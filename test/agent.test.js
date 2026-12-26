@@ -160,11 +160,39 @@ test('voice: shows what it heard, and passes known names as key terms', async ()
   const s = setup({ replies: [riceSale(), riceSale()], heard: [{ text: RICE, confidence: 0.97 }, { text: RICE, confidence: 0.4 }] });
   await s.voice();
   assert.match(s.sent.at(-2).text, /🎤/);
+  assert.match(s.last(), /new name: “Mama Tobi”/);
+  assert.equal(s.lines(), 0);
+  await s.press(0);
   assert.equal(s.lines(), 2);
   await s.voice();
   assert.deepEqual(s.io.terms, ['rice', 'Mama Tobi']);
   assert.match(s.last(), /I heard:/);
   assert.equal(s.lines(), 2);
+});
+
+test('a new name heard by voice can be corrected by typing it, once', async () => {
+  const words = 'Sold two bags of rice, two thousand five hundred each, to Mamatoby on credit.';
+  const s = setup({ replies: [rec(sale('rice', 'bag', 2, 2500, 'Mamatoby')), rec(sale('rice', 'bag', 2, 2500, 'Mama Tobi'))], heard: [{ text: words, confidence: 1 }, { text: words.replace('Mamatoby', 'Mama Tobi'), confidence: 1 }] });
+  await s.voice();
+  await s.text('mama tobi');
+  assert.match(s.last(), /Mama Tobi now owes ₦5,000/);
+  assert.equal(s.proposed.length, 1);
+  await s.voice();
+  assert.match(s.last(), /Mama Tobi now owes ₦10,000/);
+});
+
+test('“Mamatobi” joins the account of “Mama Tobi”', async () => {
+  const s = setup({ replies: [riceSale(), rec({ type: 'payment', total: 1000, customer: 'Mamatobi' })] });
+  await s.text(RICE);
+  await s.text('Mamatobi paid 1000');
+  assert.match(s.last(), /Mama Tobi now owes ₦4,000/);
+});
+
+test('a dollar sign misheard for “two” is questioned', async () => {
+  const s = setup({ replies: [riceSale()] });
+  await s.text('Sold three bags of rice, 2,500 each. Mama Tobi $2.02 on credit.');
+  assert.match(s.last(), /Let me check/);
+  assert.equal(s.lines(), 0);
 });
 
 test('questions are answered from the book without a model', async () => {

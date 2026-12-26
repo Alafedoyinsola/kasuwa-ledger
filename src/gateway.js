@@ -44,12 +44,14 @@ export async function voiceFile(fileId) {
 }
 
 // Market words a general speech model tends to mishear ("garri" becomes "Gary").
-const MARKET = ['garri', 'paints of garri', 'egusi', 'ogbono', 'crayfish', 'palm oil', 'groundnut', 'ankara', 'mudu', 'derica', 'keg', 'don pay', 'dey owe'];
+export const MARKET = ['garri', 'paints of garri', 'egusi', 'ogbono', 'crayfish', 'palm oil', 'groundnut', 'ankara', 'mudu', 'derica', 'keg', 'don pay', 'dey owe'];
+export const TITLES = ['Mama', 'Iya', 'Baba', 'Alhaja', 'Alhaji', 'Oga', 'Aunty', 'Madam'];
 
+// Plain words, not smart formatting, which once turned "took two on" into "$2.02 on".
 /** Known items and customers go along as key terms, so the ledger's memory sharpens its hearing. */
 export async function transcribe(audio, keyterms = [], type = 'audio/ogg') {
-  const p = new URLSearchParams({ model: 'nova-3', language: 'en', smart_format: 'true' });
-  for (const k of new Set([...keyterms.slice(0, 30), ...MARKET])) p.append('keyterm', k);
+  const p = new URLSearchParams({ model: 'nova-3', language: 'en', punctuate: 'true' });
+  for (const k of new Set([...keyterms.slice(0, 30), ...MARKET, ...TITLES])) p.append('keyterm', k);
   const res = await (await call('deepgram', `/v1/listen?${p}`, { method: 'POST', headers: { 'content-type': type }, body: audio }, 60_000)).json();
   const best = res.results?.channels?.[0]?.alternatives?.[0];
   return { text: best?.transcript?.trim() ?? '', confidence: best?.confidence ?? 0 };

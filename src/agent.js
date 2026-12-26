@@ -1,4 +1,4 @@
-import { check } from './check.js';
+import { check, overpaid, sameName } from './check.js';
 import { naira, amountOf, title } from './money.js';
 import { debtsText, stockText, salesText, topText, expensesText, summaryText, summarySpoken } from './reports.js';
 
@@ -63,9 +63,10 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
     if (!duplicate) await say(chat, receipt(chat, entries, notes), [['↩️ Undo', `undo:${id}`]]);
   }
 
-  async function settle(chat, key, words, checked) {
+  async function settle(chat, key, words, checked, spoken = checked.spoken) {
+    checked.spoken = spoken;
     if (checked.missing.length) {
-      book.setPending(chat, 'missing', words, {});
+      book.setPending(chat, 'missing', words, { spoken });
       return say(chat, `${checked.missing[0]}\n\nNothing is written yet.`);
     }
     if (checked.similar.length) {
@@ -73,11 +74,29 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
       const id = book.setPending(chat, 'similar', words, checked);
       return say(chat, `I heard “${s.heard}”. Is that ${s.known}, who is already in your book?`, [[`Yes, ${s.known}`, `same:${id}`], ['No, someone new', `new:${id}`]]);
     }
+    if (spoken && checked.fresh.length) {
+      const id = book.setPending(chat, 'name', words, checked);
+      return say(chat, `I heard a new name: “${checked.fresh[0]}”. Is that how you write it?\n\nIf not, type the right name.`, [[`Yes, ${checked.fresh[0]}`, `name:${id}`], ['❌ Cancel', `no:${id}`]]);
+    }
+    checked.doubts.push(...overpaid(checked.entries, book, chat));
     if (checked.doubts.length) {
       const id = book.setPending(chat, 'confirm', words, checked);
       return say(chat, `Let me check before I write it:\n${checked.doubts.map((d) => `• ${d}`).join('\n')}\n\nIs that right?`, [['✅ Yes, write it', `ok:${id}`], ['❌ No', `no:${id}`]]);
     }
     return write(chat, key, words, checked.entries, checked.notes);
+  }
+
+  /** Puts the settled name on every line, and drops doubts about the misheard one. */
+  function rename(c, from, to) {
+    for (const e of c.entries) if (e.customer === from) e.customer = to;
+    if (from !== to) c.doubts = c.doubts.filter((d) => !d.includes(from));
+  }
+
+  function nameGiven(chat, key, p, typed) {
+    const heard = p.payload.fresh.shift();
+    const name = typed ? title(typed.toLowerCase().trim()) : heard;
+    rename(p.payload, heard, sameName(book.customers(chat), name) ?? name);
+    return settle(chat, key, p.words, p.payload);
   }
 
   async function undo(chat, key, id) {
@@ -106,7 +125,7 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
     return say(chat, 'OK, I wrote nothing. Please say it again.');
   }
 
-  async function onText(chat, key, text, sure = true) {
+  async function onText(chat, key, text, sure = true, spoken = false) {
     const cmd = text.match(/^\/(\w+)/)?.[1];
     if (cmd === 'start' || cmd === 'help') return say(chat, HELP);
     if (cmd === 'summary') return summary(chat);
@@ -120,6 +139,10 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
     if (open && /^(no|nope|cancel|cancel (it|that)|never ?mind|forget it)[.!]*$/i.test(text.trim())) return refuse(chat);
     if (open?.kind === 'confirm' && /^(yes|yes,? write it|correct|na so|ok(ay)?)[.!]*$/i.test(text.trim())) return write(chat, key, open.words, open.payload.entries, open.payload.notes);
     const quick = QUICK.map(([re, fn]) => [text.trim().match(re), fn]).find(([m]) => m);
+    if (open?.kind === 'name' && !quick) {
+      if (/^(yes|correct|na so|ok(ay)?)[.!]*$/i.test(text.trim())) return nameGiven(chat, key, open);
+      if (!spoken && /^\p{L}[\p{L}'.-]*( \p{L}[\p{L}'.-]*){0,3}$/u.test(text.trim())) return nameGiven(chat, key, open, text.replace(/\./g, ''));
+    }
     const waiting = quick ? null : open;
     const words = waiting?.kind === 'missing' ? `${waiting.words}. ${text}` : text;
     let plan = quick?.[1](quick[0]);
@@ -132,7 +155,7 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
     if (plan.intent === 'other' && !plan.entries?.length) return say(chat, 'I only keep your sales book. Tell me what you sold, or ask “Who owes me?”');
     const checked = check(plan.entries, words, book, chat);
     if (!sure && !checked.missing.length) checked.doubts.unshift(`I heard: “${text}”`);
-    return settle(chat, key, words, checked);
+    return settle(chat, key, words, checked, spoken || !!(waiting?.kind === 'missing' && waiting.payload.spoken));
   }
 
   async function onButton(chat, key, data) {
@@ -143,16 +166,10 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
     if (action === 'no') return refuse(chat);
     const c = p.payload;
     if (action === 'ok') return write(chat, key, p.words, c.entries, c.notes);
+    if (action === 'name') return nameGiven(chat, key, p);
     if (action !== 'same' && action !== 'new') return undefined;
     const s = c.similar.shift();
-    if (action === 'same') {
-      for (const e of c.entries) if (e.customer === s.heard) e.customer = s.known;
-      c.doubts = c.doubts.filter((d) => !d.includes(s.heard));
-    }
-    for (const e of c.entries) if (e.type === 'payment' && e.customer === (action === 'same' ? s.known : s.heard)) {
-      const owed = book.debtOf(chat, e.customer);
-      if (e.amountKobo > owed) c.doubts.push(`${e.customer} paid ${naira(e.amountKobo)} (the book says they owe ${naira(Math.max(0, owed))})`);
-    }
+    if (action === 'same') rename(c, s.heard, s.known);
     return settle(chat, key, p.words, c);
   }
 
@@ -163,7 +180,7 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
     const { text, confidence } = await io.transcribe(await io.voiceFile(voice.file_id), [...new Set(terms)]);
     if (!text) return say(chat, 'I couldn’t hear any words in that. Nothing is written. Please try again.');
     await say(chat, `🎤 “${text}”`);
-    return onText(chat, key, text.replace(/^\/+/, ''), confidence >= 0.6);
+    return onText(chat, key, text.replace(/^\/+/, ''), confidence >= 0.6, true);
   }
 
   const queues = new Map();

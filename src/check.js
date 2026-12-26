@@ -22,12 +22,29 @@ export function distance(a, b) {
   return prev[b.length];
 }
 
+const squash = (s) => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
+/** "Mamatobi" and "Mama Tobi" are one person. */
+export const sameName = (customers, name) => customers.find((c) => squash(c) === squash(name));
+
+/** A payment larger than the debt is usually a misheard number or the wrong person. Run once names are settled. */
+export function overpaid(entries, book, chat) {
+  const extra = {}, doubts = [];
+  for (const r of entries) {
+    if (r.type === 'sale_credit' || r.type === 'debt') extra[r.customer] = (extra[r.customer] ?? 0) + r.amountKobo;
+    if (r.type !== 'payment') continue;
+    const owed = book.debtOf(chat, r.customer) + (extra[r.customer] ?? 0);
+    if (r.amountKobo > owed) doubts.push(`${r.customer} paid ${naira(r.amountKobo)} (the book says they owe ${naira(Math.max(0, owed))})`);
+    extra[r.customer] = (extra[r.customer] ?? 0) - r.amountKobo;
+  }
+  return doubts;
+}
+
 /**
- * @returns {{entries:object[], missing:string[], doubts:string[], similar:{heard:string,known:string}[], notes:string[]}}
- * missing: the trader must supply it. doubts: the trader must confirm it.
+ * @returns {{entries:object[], missing:string[], doubts:string[], similar:{heard:string,known:string}[], fresh:string[], notes:string[]}}
+ * missing: the trader must supply it. doubts: the trader must confirm it. fresh: names not in the book yet.
  */
 export function check(proposed, words, book, chat) {
-  const out = { entries: [], missing: [], doubts: [], similar: [], notes: [] };
+  const out = { entries: [], missing: [], doubts: [], similar: [], fresh: [], notes: [] };
   const said = numbersIn(words);
   const heard = new Set(tokens(words).map(singular));
   const saidNumber = (v) => said.some((n) => near(n, v));
@@ -92,26 +109,18 @@ export function check(proposed, words, book, chat) {
     if (['sale_credit', 'payment', 'debt'].includes(e.type)) {
       if (!e.customer || /^(customer|someone|unknown|him|her|them|null)$/i.test(e.customer)) { out.missing.push(e.type === 'payment' ? 'Who paid you?' : 'Who took it on credit?'); continue; }
       const name = title(e.customer.toLowerCase());
-      const exact = customers.find((c) => c.toLowerCase() === name.toLowerCase());
+      const exact = sameName(customers, name);
       row.customer = exact ?? name;
       if (!tokens(name).every((t) => heard.has(singular(t)))) out.doubts.push(`the customer is ${name}`);
       if (!exact) {
         const close = customers.map((c) => [c, distance(c.toLowerCase(), name.toLowerCase())]).filter(([c, d]) => d <= 2 && d <= c.length / 3).sort((a, b) => a[1] - b[1])[0];
         if (close && !out.similar.some((s) => s.heard === name)) out.similar.push({ heard: name, known: close[0] });
+        else if (!close && !out.fresh.includes(name)) out.fresh.push(name);
       }
     }
     out.entries.push(row);
   }
 
-  // A payment larger than the debt is usually a misheard number or the wrong person.
-  const extra = {};
-  for (const r of out.entries) {
-    if (r.type === 'sale_credit' || r.type === 'debt') extra[r.customer] = (extra[r.customer] ?? 0) + r.amountKobo;
-    if (r.type !== 'payment' || out.similar.some((s) => s.heard === r.customer)) continue;
-    const owed = book.debtOf(chat, r.customer) + (extra[r.customer] ?? 0);
-    if (r.amountKobo > owed) out.doubts.push(`${r.customer} paid ${naira(r.amountKobo)} (the book says they owe ${naira(Math.max(0, owed))})`);
-    extra[r.customer] = (extra[r.customer] ?? 0) - r.amountKobo;
-  }
   if (!out.entries.length && !out.missing.length) out.missing.push('I didn’t catch a sale, payment or stock in that. Please say it another way.');
   return out;
 }
