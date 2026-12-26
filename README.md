@@ -1,0 +1,63 @@
+# Kasuwa Ledger
+
+A sales book for market traders that you talk to. *Kasuwa* is Hausa for *market*.
+
+> 🎤 "Sold three bags of rice, two thousand five hundred each. Mama Tobi took two on credit."
+>
+> ✅ Written down
+> • Rice: 1 bag × ₦2,500 = ₦2,500, cash
+> • Rice: 2 bags × ₦2,500 = ₦5,000, on credit to Mama Tobi
+> 👤 Mama Tobi now owes ₦5,000
+> 📦 Rice left: 9 bags
+
+It lives on a [Fly.io Sprite](https://sprites.dev) and talks on Telegram. Built during Fly.io Hack-mas, December 2026.
+
+## It writes only what you said
+
+A language model turns speech into a *proposal*. It never touches the book. Before anything is written, plain code checks that:
+
+- every number, item and name traces back to the trader's own words. If one doesn't, the agent asks first;
+- a name close to one in the book ("Mama Toby") is not quietly given a second account;
+- a payment is not bigger than the debt it pays;
+- the sums are right, because the code does them, in whole kobo.
+
+The book is append-only. SQLite triggers refuse every change and deletion, so "undo" adds a line that points at the old one, and the history stays.
+
+## How it uses the Sprite
+
+| Part | What it does |
+|---|---|
+| Public URL | A Telegram message wakes the Sprite. It sleeps when the market is quiet. |
+| Durable disk | The whole book is one SQLite file. |
+| Connectors | Telegram, Telegram files, Deepgram and OpenRouter. No API key or bot token is on the machine. |
+| Automation (Sprites 2) | Wakes it at 8 PM Lagos time to send the day's summary. |
+
+The items and customers already in the book are sent to Deepgram as key terms, so the ledger hears a trader's own words better the longer it is used.
+
+## Run it
+
+Needs Node 24. There is nothing to install.
+
+```
+npm test
+```
+
+On a Sprite whose name the connectors allow, with custom connectors named `telegram` (`/bot{token}`) and `telegram-files` (`/file/bot{token}`), plus Deepgram and OpenRouter:
+
+```
+bash scripts/setup.sh https://<your-sprite>.sprites.app
+node eval/live.js
+```
+
+Then, on your own computer: `bash scripts/schedule.sh <your-sprite>`.
+
+`eval/live.js` speaks eight made-up lines with a computer voice and sends them through the real speech and language services. On Dec 26, 2026, the first run got 6 of 8 right. One miss was a bug in the checker. In the other, "garri" was heard as "Gary", so a short list of market words was added, and the next run got 8 of 8. That is a small test with one clear computer voice, not a measure of how it does in a noisy market.
+
+## Limits
+
+- It doesn't move money, and it isn't a bank or a tax tool. It's a notebook that listens.
+- It uses free models on OpenRouter by default. Their providers may keep what they are sent, so use a paid model (`MODELS`) for a real shop's customers.
+- `/book` gives a secret link. Anyone who has it can read that book.
+- English and Pidgin for now. Deepgram's English model does the listening.
+
+MIT licence.
