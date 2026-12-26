@@ -17,7 +17,7 @@ It lives on a [Fly.io Sprite](https://sprites.dev) and talks on Telegram. Built 
 A language model turns speech into a *proposal*. It never touches the book. Before anything is written, plain code checks that:
 
 - every number, item and name traces back to the trader's own words. If one doesn't, the agent asks first;
-- a name close to one in the book ("Mama Toby") is not quietly given a second account;
+- a new name heard by voice is spelled right, and a name close to one in the book ("Mama Toby") is not quietly given a second account;
 - a payment is not bigger than the debt it pays;
 - the sums are right, because the code does them, in whole kobo.
 
@@ -51,7 +51,18 @@ node eval/live.js
 
 Then, on your own computer: `bash scripts/schedule.sh <your-sprite>`.
 
-`eval/live.js` speaks eight made-up lines with a computer voice and sends them through the real speech and language services. On Dec 26, 2026, the first run got 6 of 8 right. One miss was a bug in the checker. In the other, "garri" was heard as "Gary", so a short list of market words was added, and the next run got 8 of 8. That is a small test with one clear computer voice, not a measure of how it does in a noisy market.
+`eval/live.js` speaks made-up lines with a computer voice and sends them through the real speech and language services. On Dec 26, 2026, the first run got 6 of 8 right. One miss was a bug in the checker. In the other, "garri" was heard as "Gary", so a short list of market words was added, and the next run got 8 of 8.
+
+`eval/hearing.js` is harder: 20 clips, four lines in five computer voices, with Nigerian names. A clip counts as right only if every number and the customer's name come through.
+
+| Same 20 clips, Dec 26, 2026 | Right |
+|---|---|
+| Deepgram's smart format | 2 |
+| Plain words | 2 |
+| Plain words, with titles such as "Mama" and "Alhaja" as key terms | 4 |
+| The same, once the names are in the book | 13 |
+
+Numbers came through in 19 of 20 clips in every setting. Names are the weak spot, so the agent confirms the spelling the first time it hears one. From then on the book itself teaches it the name. None of these voices is Nigerian, and none recorded in a noisy market, so real results will differ.
 
 ## Limits
 
