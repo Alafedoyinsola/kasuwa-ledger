@@ -22,7 +22,9 @@ export function createApp({ book, agent, secret }) {
         let size = 0; const parts = [];
         for await (const c of req) { size += c.length; if (size > 1e6) return send(413, 'too big', 'text/plain'); parts.push(c); }
         // Answer only when the work is done, so the Sprite stays awake for it.
+        const began = Date.now();
         await agent.handle(JSON.parse(Buffer.concat(parts)));
+        console.log(`${new Date(began).toISOString()} update handled in ${Date.now() - began} ms${req.destroyed || res.destroyed ? ', but the caller had gone' : ''}`);
         return send(200, 'ok', 'text/plain');
       }
       if (req.method !== 'GET') return send(405, 'no', 'text/plain');
