@@ -1,0 +1,14 @@
+{
+  "name": "kasuwa-ledger",
+  "version": "0.1.0",
+  "description": "A bookkeeping agent for market traders. It lives on a Fly.io Sprite and listens on Telegram.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/server.js",
+    "daily": "node src/daily.js",
+    "test": "node --test"
+  }
+}
