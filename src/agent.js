@@ -144,7 +144,7 @@ export function createAgent({ book, io, baseUrl = '', dailyLimit = 60 }) {
       if (!spoken && /^\p{L}[\p{L}'.-]*( \p{L}[\p{L}'.-]*){0,3}$/u.test(text.trim())) return nameGiven(chat, key, open, text.replace(/\./g, ''));
     }
     const waiting = quick ? null : open;
-    const words = waiting?.kind === 'missing' ? `${waiting.words}. ${text}` : text;
+    const words = waiting?.kind === 'missing' ? `${waiting.words.replace(/[.\s]+$/, '')}. ${text}` : text;
     let plan = quick?.[1](quick[0]);
     if (!plan) {
       if (!book.spend(chat, dailyLimit)) return say(chat, 'That’s all I can take today. Nothing was written. Please send it again tomorrow.');

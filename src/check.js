@@ -22,6 +22,17 @@ export function distance(a, b) {
   return prev[b.length];
 }
 
+const inShort = (r) => {
+  const what = [r.qtyMilli && amountOf(r.qtyMilli, r.unit), r.item && title(r.item)].filter(Boolean).join(' of ');
+  const money = r.amountKobo ? naira(r.amountKobo) : '';
+  if (r.type === 'payment') return `${r.customer} paid ${money}`;
+  if (r.type === 'debt') return `${r.customer} owed ${money} from before`;
+  if (r.type === 'expense') return `you spent ${money} on ${r.item ?? 'something'}`;
+  if (r.type === 'stock_in') return `you bought in ${what}`;
+  if (r.type === 'stock_count') return `you have ${what} left`;
+  return `you sold ${what} for ${money}${r.customer ? ` on credit to ${r.customer}` : ''}`;
+};
+
 const squash = (s) => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 /** "Mamatobi" and "Mama Tobi" are one person. */
 export const sameName = (customers, name) => customers.find((c) => squash(c) === squash(name));
@@ -121,6 +132,9 @@ export function check(proposed, words, book, chat) {
     out.entries.push(row);
   }
 
+  // Pidgin "don pay" means "has paid", and speech models hear "don't pay". Never guess which one it was.
+  const no = words.match(/\b(?:do|did|does|has|have)n['’]?t\b|\b(?:never|not)\b/i)?.[0];
+  if (no && out.entries.length) out.doubts.push(`I heard “${no.toLowerCase()}”, but I understood: ${out.entries.map(inShort).join('; ')}`);
   if (!out.entries.length && !out.missing.length) out.missing.push('I didn’t catch a sale, payment or stock in that. Please say it another way.');
   return out;
 }

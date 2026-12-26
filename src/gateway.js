@@ -45,7 +45,7 @@ export async function voiceFile(fileId) {
 }
 
 // Market words a general speech model tends to mishear ("garri" becomes "Gary").
-export const MARKET = ['garri', 'paints of garri', 'egusi', 'ogbono', 'crayfish', 'palm oil', 'groundnut', 'ankara', 'mudu', 'derica', 'keg', 'don pay', 'dey owe'];
+export const MARKET = ['sold', 'garri', 'paints of garri', 'egusi', 'ogbono', 'crayfish', 'palm oil', 'groundnut', 'ankara', 'mudu', 'derica', 'keg', 'don pay', 'dey owe'];
 export const TITLES = ['Mama', 'Iya', 'Baba', 'Alhaja', 'Alhaji', 'Oga', 'Aunty', 'Madam'];
 
 // Plain words, not smart formatting, which once turned "took two on" into "$2.02 on".

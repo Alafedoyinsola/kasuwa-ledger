@@ -123,6 +123,19 @@ test('payments lower the debt; paying more than is owed is questioned', async ()
   assert.equal(s.book.debtOf(CHAT, 'Mama Tobi'), 300000);
 });
 
+test('“don pay” misheard as “don’t pay” is asked about, never guessed', async () => {
+  const pay = () => rec({ type: 'payment', total: 2000, customer: 'Mama Tobi' });
+  const s = setup({ replies: [riceSale(), pay(), pay()] });
+  await s.text(RICE);
+  await s.text('Mama Tobi, don\'t pay two thousand.');
+  assert.match(s.last(), /I heard “don't”, but I understood: Mama Tobi paid ₦2,000/);
+  assert.equal(s.book.debtOf(CHAT, 'Mama Tobi'), 500000);
+  await s.press(0);
+  assert.match(s.last(), /now owes ₦3,000/);
+  await s.text('Mama Tobi don pay two thousand');
+  assert.match(s.last(), /now owes ₦1,000/);
+});
+
 test('undo restores the book, keeps the history, and cannot be done twice', async () => {
   const s = setup({ replies: [riceSale()] });
   await s.text(RICE);
