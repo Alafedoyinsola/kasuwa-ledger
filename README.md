@@ -51,7 +51,7 @@ node eval/live.js
 
 Then, on your own computer: `bash scripts/schedule.sh <your-sprite>`.
 
-`eval/live.js` speaks made-up lines with a computer voice and sends them through the real speech and language services. On Dec 26, 2026, the first run got 6 of 8 right. One miss was a bug in the checker. In the other, "garri" was heard as "Gary", so a short list of market words was added, and the next run got 8 of 8.
+`eval/live.js` speaks made-up lines with a computer voice and sends them through the real speech and language services. On Dec 26, 2026, the first run got 6 of 8 right. One miss was a bug in the checker. In the other, "garri" was heard as "Gary", so a short list of market words was added, and the next run got 8 of 8. Later that day, with the final speech settings and only the backup model (Gemini), it got 7 of 8: "garri on credit" was heard as "Garion credit", and the agent asked before writing.
 
 `eval/hearing.js` is harder: 20 clips, four lines in five computer voices, with Nigerian names. A clip counts as right only if every number and the customer's name come through.
 
