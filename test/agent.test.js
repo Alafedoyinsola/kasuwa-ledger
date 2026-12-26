@@ -105,6 +105,13 @@ test('a near-miss name asks before opening a second account', async () => {
   assert.equal(s.book.debtOf(CHAT, 'Mama Toby'), 250000);
 });
 
+test('“Mr. Femi” and “Mr Femi” are one person', async () => {
+  const s = setup({ replies: [rec(sale('rice', 'bag', 1, 2500, 'Mr Femi')), rec(sale('rice', 'bag', 1, 2500, 'Mr. Femi'))] });
+  await s.text('one bag of rice 2500 credit to Mr Femi');
+  await s.text('one bag of rice 2500 credit to Mr. Femi');
+  assert.deepEqual(s.book.debts(CHAT).map((d) => [d.customer, d.owed]), [['Mr Femi', 500000]]);
+});
+
 test('payments lower the debt; paying more than is owed is questioned', async () => {
   const pay = (n) => rec({ type: 'payment', total: n, customer: 'Mama Tobi' });
   const s = setup({ replies: [riceSale(), pay(2000), pay(9000)] });

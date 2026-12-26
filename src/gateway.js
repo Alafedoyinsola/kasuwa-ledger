@@ -41,10 +41,13 @@ export async function voiceFile(fileId) {
   return Buffer.from(await (await call('files', `/${path}`)).arrayBuffer());
 }
 
+// Market words a general speech model tends to mishear ("garri" becomes "Gary").
+const MARKET = ['garri', 'paints of garri', 'egusi', 'ogbono', 'crayfish', 'palm oil', 'groundnut', 'ankara', 'mudu', 'derica', 'keg', 'don pay', 'dey owe'];
+
 /** Known items and customers go along as key terms, so the ledger's memory sharpens its hearing. */
 export async function transcribe(audio, keyterms = [], type = 'audio/ogg') {
   const p = new URLSearchParams({ model: 'nova-3', language: 'en', smart_format: 'true' });
-  for (const k of keyterms.slice(0, 40)) p.append('keyterm', k);
+  for (const k of new Set([...keyterms.slice(0, 30), ...MARKET])) p.append('keyterm', k);
   const res = await (await call('deepgram', `/v1/listen?${p}`, { method: 'POST', headers: { 'content-type': type }, body: audio }, 60_000)).json();
   const best = res.results?.channels?.[0]?.alternatives?.[0];
   return { text: best?.transcript?.trim() ?? '', confidence: best?.confidence ?? 0 };

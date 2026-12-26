@@ -43,7 +43,7 @@ export function check(proposed, words, book, chat) {
   const prepared = list.map((e) => {
     const unit = singular(clean(e.unit).toLowerCase()).replace(/^(each|piece|unit|naira|none|null)$/, '');
     const item = clean(e.item) ? itemName(e.item, unit) : '';
-    return { type: e.type, item, unit: unit || (known.find((k) => k.item === item)?.unit ?? ''), qty: num(e.qty), price: num(e.unit_price), total: num(e.total), customer: clean(e.customer) };
+    return { type: e.type, item, unit: unit || (known.find((k) => k.item === item)?.unit ?? ''), qty: num(e.qty), price: num(e.unit_price), total: num(e.total), customer: clean(e.customer).replace(/\./g, '') };
   });
 
   // "Sold three, two on credit": the cash part (one) was never said, but one + two = three was.

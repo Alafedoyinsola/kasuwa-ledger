@@ -26,7 +26,7 @@ const run = async ([line, want]) => {
     const { text, confidence } = await transcribe(await speak(line), ['rice', 'Mama Tobi', 'Mr Femi']);
     const plan = await propose(text);
     const c = check(plan.entries, text, book, CHAT);
-    const got = plan.intent === 'question' ? 'question' : c.missing.length ? 'missing' : c.entries.map((r) => e(r.type, r.item ?? '', r.qtyMilli ? r.qtyMilli / 1000 : '', r.amountKobo / 100, r.customer));
+    const got = plan.intent === 'question' ? 'question' : c.missing.length ? 'missing' : c.entries.map((r) => e(r.type, r.item ?? '', r.qtyMilli ? r.qtyMilli / 1000 : '', (r.amountKobo ?? 0) / 100, r.customer));
     const right = JSON.stringify([got].flat().sort()) === JSON.stringify([want].flat().sort());
     const asks = Array.isArray(got) && (c.doubts.length || c.similar.length);
     const result = right ? (asks ? 'RIGHT, asks first' : 'RIGHT') : asks || got === 'missing' ? 'WRONG, but asks first' : 'WRONG';
