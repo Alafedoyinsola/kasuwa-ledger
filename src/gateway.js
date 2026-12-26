@@ -16,7 +16,9 @@ export async function connectors() {
       const { connections = [] } = await res.json();
       const base = (test) => connections.find(test)?.gateway_base_url?.replace(/\/$/, '') ?? null;
       const custom = (name) => base((c) => c.provider === 'custom_api' && c.display_name?.toLowerCase() === name);
-      return (found = { telegram: custom('telegram'), files: custom('telegram-files'), deepgram: base((c) => c.provider === 'deepgram'), llm: base((c) => c.provider === 'openrouter') });
+      const all = { telegram: custom('telegram'), files: custom('telegram-files'), deepgram: base((c) => c.provider === 'deepgram'), llm: base((c) => c.provider === 'openrouter') };
+      if (Object.values(all).every(Boolean)) found = all; // look again while one is missing
+      return all;
     } catch { /* try the next address */ }
   }
   throw new GatewayError('the connector gateway did not answer');
