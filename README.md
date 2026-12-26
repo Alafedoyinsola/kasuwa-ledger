@@ -29,7 +29,7 @@ The book is append-only. SQLite triggers refuse every change and deletion, so "u
 |---|---|
 | Public URL | A Telegram message wakes the Sprite. It sleeps when the market is quiet. |
 | Durable disk | The whole book is one SQLite file. |
-| Connectors | Telegram, Telegram files, Deepgram and OpenRouter. No API key or bot token is on the machine. |
+| Connectors | Telegram, Telegram files, Deepgram, OpenRouter and Gemini. No API key or bot token is on the machine. |
 | Automation (Sprites 2) | Wakes it at 8 PM Lagos time to send the day's summary. |
 
 The items and customers already in the book are sent to Deepgram as key terms, so the ledger hears a trader's own words better the longer it is used.
@@ -42,7 +42,7 @@ Needs Node 24. There is nothing to install.
 npm test
 ```
 
-On a Sprite whose name the connectors allow, with custom connectors named `telegram` (`/bot{token}`) and `telegram-files` (`/file/bot{token}`), plus Deepgram and OpenRouter:
+On a Sprite whose name the connectors allow, with custom connectors named `telegram` (`/bot{token}`) and `telegram-files` (`/file/bot{token}`), plus Deepgram, OpenRouter and Gemini (the backup model):
 
 ```
 bash scripts/setup.sh https://<your-sprite>.sprites.app
@@ -67,7 +67,7 @@ Numbers came through in 19 of 20 clips in every setting. Names are the weak spot
 ## Limits
 
 - It doesn't move money, and it isn't a bank or a tax tool. It's a notebook that listens.
-- It uses free models on OpenRouter by default. Their providers may keep what they are sent, so use a paid model (`MODELS`) for a real shop's customers.
+- It uses a free model on OpenRouter by default, with Gemini as the backup. On free plans the providers may keep what they are sent, so use a paid model (`MODELS`) for a real shop's customers.
 - `/book` gives a secret link. Anyone who has it can read that book.
 - English and Pidgin for now. Deepgram's English model does the listening.
 

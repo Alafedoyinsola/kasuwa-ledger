@@ -1,7 +1,8 @@
 // Every outside call goes through the Sprites connector gateway, which adds the
 // credential on Fly's side. There is no API key or bot token on this machine.
 const HOSTS = (process.env.GATEWAY ?? 'http://sprite.internal/v1/gateway,https://api.sprites.dev/v1/gateway').split(',');
-export const MODELS = (process.env.MODELS ?? 'nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3.5-lightning:free,google/gemma-4-31b-it:free').split(',');
+// "gemini:" goes to Google through the Gemini connector; the rest go to OpenRouter.
+export const MODELS = (process.env.MODELS ?? 'nvidia/nemotron-3.5-super-vl:free,gemini:gemini-3.1-flash-lite,gemini:gemini-3.5-flash-lite,nvidia/nemotron-3.5-lightning:free').split(',');
 
 export class GatewayError extends Error {}
 
@@ -16,7 +17,7 @@ export async function connectors() {
       const { connections = [] } = await res.json();
       const base = (test) => connections.find(test)?.gateway_base_url?.replace(/\/$/, '') ?? null;
       const custom = (name) => base((c) => c.provider === 'custom_api' && c.display_name?.toLowerCase() === name);
-      const all = { telegram: custom('telegram'), files: custom('telegram-files'), deepgram: base((c) => c.provider === 'deepgram'), llm: base((c) => c.provider === 'openrouter') };
+      const all = { telegram: custom('telegram'), files: custom('telegram-files'), deepgram: base((c) => c.provider === 'deepgram'), llm: base((c) => c.provider === 'openrouter'), gemini: base((c) => c.provider === 'gemini') };
       if (Object.values(all).every(Boolean)) found = all; // look again while one is missing
       return all;
     } catch { /* try the next address */ }
@@ -107,17 +108,28 @@ export function parseProposal(raw) {
   return { intent: obj.intent, entries: Array.isArray(obj.entries) ? obj.entries : [], question: obj.question ?? null };
 }
 
-/** Tries each model in turn: free models are often busy. */
+async function ask(model, words) {
+  if (model.startsWith('gemini:')) {
+    const res = await call('gemini', `/v1beta/models/${model.slice(7)}:generateContent`, json({
+      systemInstruction: { parts: [{ text: PROMPT }] }, contents: [{ role: 'user', parts: [{ text: `Words: ${words}` }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 1200, responseMimeType: 'application/json' },
+    }), 15_000);
+    return (await res.json()).candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('');
+  }
+  const res = await call('llm', '/v1/chat/completions', json({
+    model, temperature: 0, max_tokens: 1200, reasoning: { enabled: false }, response_format: { type: 'json_object' },
+    messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: `Words: ${words}` }],
+  }), 15_000);
+  return (await res.json()).choices?.[0]?.message?.content;
+}
+
+/** Tries each model in turn: free models are often busy, or out of calls for the day. */
 export async function propose(words) {
   let last;
   for (const model of MODELS) {
     try {
-      const res = await call('llm', '/v1/chat/completions', json({
-        model, temperature: 0, max_tokens: 1200, reasoning: { enabled: false }, response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: `Words: ${words}` }],
-      }), 20_000);
-      return { ...parseProposal((await res.json()).choices?.[0]?.message?.content), model };
-    } catch (e) { last = e; }
+      return { ...parseProposal(await ask(model, words)), model };
+    } catch (e) { last = e; console.error(`${model} did not answer: ${e.message.slice(0, 80)}`); }
   }
   throw new GatewayError(`no language model answered (${last?.message})`);
 }
