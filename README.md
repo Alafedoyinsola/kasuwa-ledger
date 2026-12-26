@@ -10,7 +10,7 @@ A sales book for market traders that you talk to. *Kasuwa* is Hausa for *market*
 > 👤 Mama Tobi now owes ₦5,000
 > 📦 Rice left: 9 bags
 
-It lives on a [Fly.io Sprite](https://sprites.dev) and talks on Telegram. Built during Fly.io Hack-mas, December 2026.
+It lives on a [Fly.io Sprite](https://sprites.dev) and talks on Telegram: [@kasuwa_ledger_bot](https://t.me/kasuwa_ledger_bot). Built during Fly.io Hack-mas, December 2026.
 
 ## It writes only what you said
 
@@ -30,7 +30,7 @@ The book is append-only. SQLite triggers refuse every change and deletion, so "u
 | Public URL | A Telegram message wakes the Sprite. It sleeps when the market is quiet. |
 | Durable disk | The whole book is one SQLite file. |
 | Connectors | Telegram, Telegram files, Deepgram, OpenRouter and Gemini. No API key or bot token is on the machine. |
-| Automation (Sprites 2) | Wakes it at 8 PM Lagos time to send the day's summary. |
+| Automation | `scripts/schedule.sh` wakes it at 8 PM Lagos time to send the day's summary. This needs Sprites 2 and isn't switched on for the live bot yet; until then, `/summary` gives the same report. |
 
 The items and customers already in the book are sent to Deepgram as key terms, so the ledger hears a trader's own words better the longer it is used.
 
@@ -71,4 +71,4 @@ Numbers came through in 19 of 20 clips in every setting. Names are the weak spot
 - `/book` gives a secret link. Anyone who has it can read that book.
 - English and Pidgin for now. Deepgram's English model does the listening.
 
-MIT licence.
+[MIT licence](LICENSE).

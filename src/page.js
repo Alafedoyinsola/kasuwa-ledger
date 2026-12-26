@@ -35,6 +35,6 @@ export function bookPage(book, trader) {
 export const homePage = () => shell('Kasuwa Ledger', `
 <h1>Kasuwa Ledger</h1><p class="soft">A sales book for market traders that you talk to.</p>
 <blockquote>“Sold three bags of rice, two thousand five hundred each. Mama Tobi took two on credit.”</blockquote>
-<p>Send that as a voice note on Telegram. The agent writes it down, does the sums, remembers who owes what, and sends a summary each evening.</p>
+<p>Send that as a voice note on Telegram. The agent writes it down, does the sums, remembers who owes what, and sums up your day when you ask.</p>
 <p>It only writes what you said. If it isn’t sure of a number or a name, it asks first.</p>
 <p><a href="https://t.me/kasuwa_ledger_bot">Open the bot on Telegram</a></p>`);
